@@ -59,16 +59,20 @@ structure IsBisimulation (M : TransitionSystem S Atom) (N : TransitionSystem T A
 def Bisimilar (M : TransitionSystem S Atom) (N : TransitionSystem T Atom) (s : S) (t : T) : Prop :=
   ∃ R, IsBisimulation M N R ∧ R s t
 
+/-- The converse of a bisimulation is a bisimulation. -/
 theorem IsBisimulation.symm {R : S → T → Prop} (h : IsBisimulation M N R) :
     IsBisimulation N M (fun t s => R s t) :=
   ⟨fun hR => (h.label_eq hR).symm, h.back, h.forth⟩
 
+/-- Every state is bisimilar to itself. -/
 theorem Bisimilar.refl (M : TransitionSystem S Atom) (s : S) : Bisimilar M M s s :=
   ⟨Eq, ⟨fun h => h ▸ rfl, fun h h' => ⟨_, h ▸ h', rfl⟩, fun h h' => ⟨_, h ▸ h', rfl⟩⟩, rfl⟩
 
+/-- Bisimilarity is symmetric. -/
 theorem Bisimilar.symm {s : S} {t : T} (h : Bisimilar M N s t) : Bisimilar N M t s :=
   let ⟨_, hR, hst⟩ := h; ⟨_, hR.symm, hst⟩
 
+/-- Bisimilarity is transitive. -/
 theorem Bisimilar.trans {s : S} {t : T} {u : U} (h : Bisimilar M N s t) (h' : Bisimilar N K t u) :
     Bisimilar M K s u := by
   obtain ⟨R, hR, hst⟩ := h

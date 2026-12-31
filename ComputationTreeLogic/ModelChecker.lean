@@ -154,6 +154,7 @@ def check : Formula Atom → Finset State
     let B := check ψ
     (fun X => B ∪ (A ∩ M.preSomeFinset X))^[Fintype.card State] ∅
 
+/-- The model checker computes the set of the states at which the formula is true. -/
 theorem coe_check (φ : Formula Atom) : (check M φ : Set State) = sat M φ := by
   induction φ with
   | atom a => ext s; simp [check]
