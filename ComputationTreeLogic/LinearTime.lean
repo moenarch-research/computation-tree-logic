@@ -65,6 +65,7 @@ def almostAlways (a : Atom) : Set (ℕ → Set Atom) := {σ | ∃ n, ∀ k, n �
 
 variable {M : TransitionSystem State Atom} {s : State} {a : Atom}
 
+/-- All traces of `s` belong to `P` if and only if the labels along every path from `s` do. -/
 theorem traces_subset_iff {P : Set (ℕ → Set Atom)} :
     traces M s ⊆ P ↔ ∀ π ∈ M.paths s, (fun n => M.label (π n)) ∈ P := by
   constructor

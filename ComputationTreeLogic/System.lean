@@ -76,6 +76,7 @@ theorem preSome_mono (h : A ⊆ B) : M.preSome A ⊆ M.preSome B :=
 theorem preAll_mono (h : A ⊆ B) : M.preAll A ⊆ M.preAll B :=
   fun _ hs t hst => h (hs t hst)
 
+/-- A state has no successor in `A` if and only if all its successors lie outside `A`. -/
 theorem compl_preSome : (M.preSome A)ᶜ = M.preAll Aᶜ := by
   ext s; simp
 

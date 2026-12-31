@@ -117,10 +117,14 @@ variable {M : TransitionSystem State Atom} {s : State} {φ ψ : Formula Atom}
 
 @[simp] theorem holds_imp : Holds M s (.imp φ ψ) ↔ (Holds M s φ → Holds M s ψ) := Iff.rfl
 
+/-- The truth condition of `EX φ`: some successor satisfies `φ`. -/
 theorem holds_ex : Holds M s (.ex φ) ↔ ∃ t, M.step s t ∧ Holds M t φ := Iff.rfl
 
+/-- The truth condition of `EG φ`: on some path `φ` holds at every state. -/
 theorem holds_eg : Holds M s (.eg φ) ↔ ∃ π ∈ M.paths s, ∀ n, Holds M (π n) φ := Iff.rfl
 
+/-- The truth condition of `E(φ U ψ)`: on some path `ψ` holds at some state, and `φ` holds until
+then. -/
 theorem holds_eu : Holds M s (.eu φ ψ) ↔
     ∃ π ∈ M.paths s, ∃ k, Holds M (π k) ψ ∧ ∀ j < k, Holds M (π j) φ := Iff.rfl
 
@@ -143,15 +147,19 @@ theorem holds_ex_iff_exists_path : Holds M s (.ex φ) ↔ ∃ π ∈ M.paths s, 
   · rintro ⟨π, hπ, h⟩
     exact ⟨π 1, step_iff_exists_path.mpr ⟨π, hπ, rfl⟩, h⟩
 
+/-- `AX φ`: all successors satisfy `φ`. -/
 theorem holds_ax : Holds M s φ.ax ↔ ∀ t, M.step s t → Holds M t φ := by
   simp [ax, holds_ex]
 
+/-- `EF φ`: on some path `φ` holds at some state. -/
 theorem holds_ef : Holds M s φ.ef ↔ ∃ π ∈ M.paths s, ∃ n, Holds M (π n) φ := by
   simp [ef, holds_eu]
 
+/-- `AF φ`: on every path `φ` holds at some state. -/
 theorem holds_af : Holds M s φ.af ↔ ∀ π ∈ M.paths s, ∃ n, Holds M (π n) φ := by
   simp [af, holds_eg]
 
+/-- `AG φ`: on every path `φ` holds at every state. -/
 theorem holds_ag : Holds M s φ.ag ↔ ∀ π ∈ M.paths s, ∀ n, Holds M (π n) φ := by
   simp [ag, holds_ef]
 
@@ -209,6 +217,7 @@ section Expansion
 
 variable {M : TransitionSystem State Atom} {s : State} (φ ψ : Formula Atom)
 
+/-- The expansion law of `EG φ`: `φ` holds now, and `EG φ` at some successor. -/
 theorem holds_eg_iff_expansion :
     Holds M s (.eg φ) ↔ Holds M s φ ∧ ∃ t, M.step s t ∧ Holds M t (.eg φ) := by
   constructor
@@ -218,6 +227,8 @@ theorem holds_eg_iff_expansion :
   · rintro ⟨hs, t, hst, π, hπ, h⟩
     exact ⟨_, cons_mem_paths hst hπ, fun | 0 => hs | n + 1 => h n⟩
 
+/-- The expansion law of `E(φ U ψ)`: `ψ` holds now, or `φ` holds now and `E(φ U ψ)` at some
+successor. -/
 theorem holds_eu_iff_expansion : Holds M s (.eu φ ψ) ↔
     Holds M s ψ ∨ Holds M s φ ∧ ∃ t, M.step s t ∧ Holds M t (.eu φ ψ) := by
   constructor
@@ -232,6 +243,8 @@ theorem holds_eu_iff_expansion : Holds M s (.eu φ ψ) ↔
     · exact ⟨_, cons_mem_paths hst hπ, k + 1, hk,
         fun | 0, _ => hs | j + 1, hj => h j (by omega)⟩
 
+/-- The expansion law of `A(φ U ψ)`: `ψ` holds now, or `φ` holds now and `A(φ U ψ)` at all
+successors. -/
 theorem holds_au_iff_expansion : Holds M s (φ.au ψ) ↔
     Holds M s ψ ∨ Holds M s φ ∧ ∀ t, M.step s t → Holds M t (φ.au ψ) := by
   simp only [holds_au]
@@ -257,6 +270,7 @@ theorem holds_au_iff_expansion : Holds M s (φ.au ψ) ↔
         | 0, _ => hπ.1.symm ▸ hs
         | j + 1, hj' => Nat.add_comm 1 j ▸ hj j (by omega)⟩
 
+/-- The expansion law of `AG φ`: `φ` holds now, and `AG φ` at all successors. -/
 theorem holds_ag_iff_expansion : Holds M s φ.ag ↔
     Holds M s φ ∧ ∀ t, M.step s t → Holds M t φ.ag := by
   have := holds_eu_iff_expansion (M := M) (s := s) verum φ.neg
@@ -321,16 +335,19 @@ theorem ag_conj : Equivalent.{u} (φ.conj ψ).ag (φ.ag.conj ψ.ag) := by
   intro State M s
   simp only [holds_ag, holds_conj, forall_and]
 
+/-- `EF EF φ` is equivalent to `EF φ`. -/
 theorem ef_ef : Equivalent.{u} φ.ef.ef φ.ef := by
   intro State M s
   simp only [holds_ef_iff_reachable]
   exact ⟨fun ⟨_, h, u, h', hu⟩ => ⟨u, h.trans h', hu⟩, fun ⟨t, h, ht⟩ => ⟨t, h, t, .refl, ht⟩⟩
 
+/-- `AG AG φ` is equivalent to `AG φ`. -/
 theorem ag_ag : Equivalent.{u} φ.ag.ag φ.ag := by
   intro State M s
   simp only [holds_ag_iff_reachable]
   exact ⟨fun h t ht => h t ht t .refl, fun h t ht u hu => h u (ht.trans hu)⟩
 
+/-- `AF AF φ` is equivalent to `AF φ`. -/
 theorem af_af : Equivalent.{u} φ.af.af φ.af := by
   intro State M s
   simp only [holds_af]

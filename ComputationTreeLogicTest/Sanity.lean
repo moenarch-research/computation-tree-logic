@@ -62,6 +62,38 @@ example : ¬ Entails.{0} p.ag.ef p.ag.af := not_entails (by decide)
 /-- `EF AG p` does not entail `AG EF p`. -/
 example : ¬ Entails.{0} p.ag.ef p.ef.ag := not_entails (by decide)
 
+/-! ### Equivalence -/
+
+/-- Equivalence is entailment in both directions. -/
+theorem equivalent_iff_entails {φ ψ : Formula (Fin 2)} :
+    Equivalent.{0} φ ψ ↔ Entails.{0} φ ψ ∧ Entails.{0} ψ φ :=
+  ⟨fun h => ⟨fun S M s => (h S M s).mp, fun S M s => (h S M s).mpr⟩,
+    fun h S M s => ⟨h.1 S M s, h.2 S M s⟩⟩
+
+/-- `AX AG p` and `AG AX p` are equivalent: both speak of the states that are reached in at least
+one step. Different formulas can be equivalent. -/
+example : Equivalent.{0} p.ag.ax p.ax.ag ∧ p.ag.ax ≠ p.ax.ag := by
+  refine ⟨fun S M s => ?_, by decide⟩
+  simp only [holds_ax, holds_ag_iff_reachable]
+  constructor
+  · intro h t hst u htu
+    obtain ⟨v, hsv, hvu⟩ := Relation.TransGen.head'_iff.mp (Relation.TransGen.tail' hst htu)
+    exact h v hsv u hvu
+  · intro h t hst u htu
+    obtain ⟨v, hsv, hvu⟩ := Relation.TransGen.tail'_iff.mp (Relation.TransGen.head' hst htu)
+    exact h v hsv u hvu
+
+/-- `EF p` is not equivalent to `AF p`, although it follows from it: one direction is not enough. -/
+example : Entails.{0} p.af p.ef ∧ ¬ Equivalent.{0} p.af p.ef :=
+  ⟨af_entails_ef p, fun h => absurd (equivalent_iff_entails.mp h).2 (not_entails (by decide))⟩
+
+/-- Falsity is equivalent to `EX ⊥`, and `EX ⊤` is equivalent to truth, since every state has a
+successor. -/
+example : Equivalent.{0} (.ex .falsum) (.falsum : Formula (Fin 2)) ∧
+    Equivalent.{0} (.ex verum) (verum : Formula (Fin 2)) :=
+  ⟨fun _ _ _ => ⟨fun ⟨_, _, h⟩ => h, False.elim⟩,
+    fun _ M s => ⟨fun _ => holds_verum, fun _ => (M.serial s).imp fun _ h => ⟨h, holds_verum⟩⟩⟩
+
 /-! ### Fixed points -/
 
 /-- The least and the greatest fixed point of the expansion law of `EF` differ: every state has a
@@ -73,6 +105,40 @@ example : (stepEF fork ∅).lfp = ∅ ∧ (stepEF fork ∅).gfp = Set.univ := by
   · refine Set.univ_subset_iff.mp (OrderHom.le_gfp _ fun s _ => ?_)
     obtain ⟨t, ht⟩ := fork.serial s
     exact .inr ⟨t, ht, trivial⟩
+
+/-- One application of each expansion law at the state 0 of the fork, which has a successor in `{1}`
+and one outside. The laws with "some" and with "all" differ there. -/
+example : 0 ∈ stepEU fork Set.univ ∅ {1} ∧ 0 ∉ stepAU fork Set.univ ∅ {1} ∧
+    0 ∉ stepEU fork ∅ ∅ {1} ∧ 0 ∈ stepAU fork ∅ {0} ∅ ∧
+    0 ∈ stepEF fork ∅ {1} ∧ 0 ∉ stepAF fork ∅ {1} ∧ 0 ∈ stepAF fork ∅ {1, 2} ∧
+    0 ∈ stepEG fork Set.univ {1} ∧ 0 ∉ stepAG fork Set.univ {1} ∧ 0 ∉ stepEG fork ∅ {1} := by
+  simp only [mem_stepEU, mem_stepAU, mem_stepEF, mem_stepAF, mem_stepEG, mem_stepAG]
+  simp only [Set.mem_univ, Set.mem_empty_iff_false, Set.mem_insert_iff, Set.mem_singleton_iff]
+  decide
+
+/-- The states at which a formula is true, computed by the model checker. -/
+theorem sat_fork {φ : Formula (Fin 2)} (S : Finset (Fin 3)) (h : check fork φ = S) :
+    sat fork φ = S := by
+  rw [← coe_check, h]
+
+/-- The fixed points on the fork. `p` is inevitable at 1 only and reachable from 0 as well; `¬q` can
+be kept up from 0 and must be kept up from 1. -/
+example : (stepAF fork (sat fork p)).lfp = ({1} : Finset (Fin 3)) ∧
+    (stepEF fork (sat fork p)).lfp = ({0, 1} : Finset (Fin 3)) ∧
+    (stepEG fork (sat fork q.neg)).gfp = ({0, 1} : Finset (Fin 3)) ∧
+    (stepAG fork (sat fork q.neg)).gfp = ({1} : Finset (Fin 3)) := by
+  rw [← sat_af, ← sat_ef, ← sat_eg, ← sat_ag]
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> exact sat_fork _ (by decide)
+
+/-- With a guard: from 0 every path stays outside `p` and `q` until it reaches one of them, and some
+path does so until `p`. Without a guard only the goal itself remains. -/
+example : (stepAU fork (sat fork (p.neg.conj q.neg)) (sat fork (p.disj q))).lfp =
+      ((Finset.univ : Finset (Fin 3)) : Set (Fin 3)) ∧
+    (stepEU fork (sat fork p.neg) (sat fork p)).lfp = ({0, 1} : Finset (Fin 3)) ∧
+    (stepAU fork (sat fork p.neg) (sat fork p)).lfp = ({1} : Finset (Fin 3)) ∧
+    (stepEU fork (sat fork .falsum) (sat fork p)).lfp = ({1} : Finset (Fin 3)) := by
+  rw [← sat_au, ← sat_eu, ← sat_au, ← sat_eu]
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> exact sat_fork _ (by decide)
 
 /-- As many rounds as there are states can be necessary: in a line of three states, the goal at the
 end reaches the beginning only in the third round. -/
@@ -152,5 +218,16 @@ instance (N : ℕ) (s : LadderState N) (a : Fin 2) : Decidable (a ∈ (ladder (0
 example : Holds (ladder (0 : Fin 2) 2) (true, 0) p.ag.af ∧
     ¬ Holds (ladder (0 : Fin 2) 2) (true, 1) p.ag.af ∧
     ¬ Holds (ladder (0 : Fin 2) 2) (true, 2) p.ag.af := by decide +kernel
+
+/-- The nesting depth counts temporal operators and takes the greater side of an implication. -/
+example : Ladder.depth p.ag.af = 2 ∧ Ladder.depth (.imp p.ag.af (.ex p)) = 2 ∧
+    Ladder.depth (.eu (.eg p) (.ex (.ex p))) = 3 ∧ Ladder.depth (p.conj q) = 0 := by decide
+
+/-- `AF AG p` depends on the index if the index 0 is admitted, and not from 1 on. The depth 2 is a
+bound that need not be reached. The atom itself is stable from 0 on. -/
+example : ¬ Ladder.StableFrom (0 : Fin 2) 2 p.ag.af 0 ∧ Ladder.StableFrom (0 : Fin 2) 2 p.ag.af 1 ∧
+    Ladder.StableFrom (0 : Fin 2) 2 p 0 := by
+  unfold Ladder.StableFrom
+  refine ⟨?_, ?_, ?_⟩ <;> decide +kernel
 
 end ComputationTreeLogicTest.Sanity
