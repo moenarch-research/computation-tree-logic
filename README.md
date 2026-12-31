@@ -4,6 +4,8 @@
 
 Computation tree logic (CTL) on serial transition systems, with a model checker that is proved correct, in Lean 4 on top of Mathlib.
 
+**[Tour with examples](https://moenarch-research.github.io/computation-tree-logic/)** · [all definitions and theorems](https://moenarch-research.github.io/computation-tree-logic/reference/)
+
 ## Contents
 
 | Module | What it covers |
@@ -47,6 +49,16 @@ Every state must have a successor. Missing are:
 * statements about the running time of the model checker, which is written to be simple and is not efficient. Counterexample paths are not returned.
 
 Linear-time properties are sets of traces here. The syntax of linear temporal logic is not part of this library.
+
+## Related work
+
+* [floatshadow/mepy](https://github.com/floatshadow/mepy) covers more of the theory: CTL and CTL\*, the fixed points, invariance under bisimulation, the translation to the modal μ-calculus, and the comparison of CTL with linear temporal logic in both directions. The documentation is in Chinese.
+* [larskuhtz/temporal-logic](https://github.com/larskuhtz/temporal-logic) proves results about the complexity of checking CTL and CTL\* on finite trees.
+* [emberian/dregg](https://github.com/emberian/dregg) defines the CTL operators as fixed points on the states of its own system, without formulas.
+* [loganrjmurphy/lean-temporal](https://github.com/loganrjmurphy/lean-temporal) defines CTL in Lean 3.
+* [JLaumen/mc-hammer](https://github.com/JLaumen/mc-hammer) checks safety and liveness properties of circuits and state machines with an external model checker, whose certificates Lean verifies. It is made for much larger systems than `check`.
+
+What this library adds is a model checker for CTL formulas that runs inside Lean and is proved correct, and the converse for bisimulation on finitely branching systems.
 
 ## Checks
 
